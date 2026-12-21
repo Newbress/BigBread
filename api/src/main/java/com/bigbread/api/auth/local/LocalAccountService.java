@@ -58,6 +58,7 @@ public class LocalAccountService {
             case EMAIL, INSTANT -> mailer.available();
             case PASS -> identity.available();
             case OPEN -> true;
+            case SOCIAL -> false;
         };
     }
 

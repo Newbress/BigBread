@@ -14,6 +14,8 @@ const NO_OPTIONS: AuthOptions = {
   collectEmail: true, verifyEmail: true, recoveryEnabled: false,
   verifyIdentity: false,
   identityProvider: 'none',
+  // 설정을 아직 못 불러왔을 때는 입력 칸을 보여주지 않는다(소셜 버튼만)
+  localLogin: false,
 }
 
 /** 로그인 상태와 로그인 방법을 한 번 불러온다. 실패하면 비로그인으로 둔다(지도는 계속 쓸 수 있어야 한다). */

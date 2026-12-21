@@ -67,16 +67,18 @@ public class LocalAuthController {
      * @param recoveryEnabled 메일로 아이디 찾기·비밀번호 재설정을 쓸 수 있으면 true
      * @param verifyIdentity  휴대폰 본인확인(PASS)으로 가입하고, 아이디·비밀번호 찾기도 본인확인으로 하면 true
      * @param identityProvider 본인확인 제공자 이름 (화면이 어떤 인증창을 열지 정한다)
+     * @param localLogin      아이디·비밀번호 로그인을 쓸 수 있으면 true (false 면 소셜 로그인만)
      */
     public record Options(boolean signupEnabled, boolean collectEmail, boolean verifyEmail, boolean recoveryEnabled,
-                           boolean verifyIdentity, String identityProvider) {
+                           boolean verifyIdentity, String identityProvider, boolean localLogin) {
     }
 
     /** 화면이 가입·찾기 메뉴를 보여줄지 정하는 데 쓴다. */
     @GetMapping("/options")
     public Options options() {
         return new Options(accounts.signupAvailable(), accounts.mode().collectsEmail(), accounts.mode().verifiesEmail(),
-                accounts.recoveryAvailable(), accounts.mode() == SignupMode.PASS, identityProvider.provider());
+                accounts.recoveryAvailable(), accounts.mode() == SignupMode.PASS, identityProvider.provider(),
+                accounts.mode().localLogin());
     }
 
     public record IdAvailability(boolean available) {
@@ -104,6 +106,9 @@ public class LocalAuthController {
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpServletRequest httpRequest,
                                     HttpServletResponse httpResponse) {
+        if (!accounts.mode().localLogin()) {
+            throw ApiException.notFound("아이디·비밀번호 가입은 지원하지 않아요. 소셜 로그인을 이용해 주세요.");
+        }
         limits.checkIp("signup", httpRequest, 10, Duration.ofHours(1));
         String loginId = LocalAuthRules.normalizeLoginId(request.loginId());
         if (accounts.mode() == SignupMode.PASS) {
@@ -159,6 +164,9 @@ public class LocalAuthController {
     @PostMapping("/login")
     public AuthController.Me login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
                                    HttpServletResponse httpResponse) {
+        if (!accounts.mode().localLogin()) {
+            throw ApiException.notFound("아이디·비밀번호 로그인은 지원하지 않아요. 소셜 로그인을 이용해 주세요.");
+        }
         limits.checkIp("login", httpRequest, 30, Duration.ofMinutes(5));
         LocalAccountService.LoginResult result = accounts.authenticate(request.loginId(), request.password());
         if (result.status() == LocalAccountService.LoginStatus.LOCKED) {
