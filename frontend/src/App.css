@@ -928,6 +928,13 @@
   font-weight: 600;
 }
 
+.login-dialog__lead {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .login-dialog__divider {
   display: flex;
   align-items: center;

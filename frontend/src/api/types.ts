@@ -137,6 +137,8 @@ export type AuthOptions = {
   verifyIdentity: boolean
   /** 본인확인 제공자 이름 (fake 는 개발용) */
   identityProvider: string
+  /** 아이디·비밀번호 로그인을 쓸 수 있음 (false 면 소셜 로그인 버튼만 보여준다) */
+  localLogin: boolean
 }
 
 export type SignupRequest = {

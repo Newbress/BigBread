@@ -115,17 +115,22 @@ export default function LoginDialog({ providers, options, onLogin, onClose }: Pr
 
         {mode === 'login' && (
           <>
-            <LoginForm
-              onLogin={onLogin}
-              showSignup={options.signupEnabled}
-              showRecovery={options.recoveryEnabled || options.verifyIdentity}
-              onSignup={() => setMode('signup')}
-              onFindId={() => setMode('findId')}
-              onForgot={() => setMode('forgot')}
-            />
+            {options.localLogin && (
+              <LoginForm
+                onLogin={onLogin}
+                showSignup={options.signupEnabled}
+                showRecovery={options.recoveryEnabled || options.verifyIdentity}
+                onSignup={() => setMode('signup')}
+                onFindId={() => setMode('findId')}
+                onForgot={() => setMode('forgot')}
+              />
+            )}
+            {!options.localLogin && (
+              <p className="login-dialog__lead">카카오·네이버·구글 계정으로 간편하게 시작해요.</p>
+            )}
             {providers.length > 0 && (
               <>
-                <p className="login-dialog__divider">또는 소셜 계정으로 로그인</p>
+                {options.localLogin && <p className="login-dialog__divider">또는 소셜 계정으로 로그인</p>}
                 <div className="login-dialog__buttons">
                   {providers.map((provider) => (
                     <a key={provider.id} className={BRAND_CLASS[provider.id] ?? 'login-btn'} href={provider.loginUrl}>
@@ -136,10 +141,12 @@ export default function LoginDialog({ providers, options, onLogin, onClose }: Pr
                     </a>
                   ))}
                 </div>
-                <p className="login-dialog__note">
-                  소셜 계정과 아이디 계정은 서로 별도 계정이에요. 같은 사람이라도 로그인 방법이 다르면 다른 계정으로
-                  취급돼요.
-                </p>
+                {options.localLogin && (
+                  <p className="login-dialog__note">
+                    소셜 계정과 아이디 계정은 서로 별도 계정이에요. 같은 사람이라도 로그인 방법이 다르면 다른 계정으로
+                    취급돼요.
+                  </p>
+                )}
                 <p className="login-dialog__note">
                   소셜 로그인으로 시작하면 <a href="/terms" target="_blank" rel="noreferrer">이용약관</a>과{' '}
                   <a href="/privacy" target="_blank" rel="noreferrer">개인정보 처리방침</a>에 동의한 것으로 봐요.
