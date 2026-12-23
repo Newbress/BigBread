@@ -12,6 +12,13 @@ declare namespace kakao.maps {
     constructor()
     extend(latlng: LatLng): void
     isEmpty(): boolean
+    getSouthWest(): LatLng
+    getNorthEast(): LatLng
+  }
+
+  namespace event {
+    function addListener(target: object, type: string, handler: () => void): void
+    function removeListener(target: object, type: string, handler: () => void): void
   }
 
   interface MapOptions {
@@ -32,6 +39,7 @@ declare namespace kakao.maps {
       paddingLeft?: number,
     ): void
     relayout(): void
+    getBounds(): LatLngBounds
   }
 
   interface PolylineOptions {

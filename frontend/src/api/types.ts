@@ -61,10 +61,15 @@ export type BakeryDetail = {
   }[]
 }
 
+/** 지도에 보이는 영역 (남서쪽·북동쪽 모서리) */
+export type MapBounds = { swLat: number; swLng: number; neLat: number; neLng: number }
+
 export type SearchParams = {
   district: string | null
   location: Coords | null
   radius: number | null
+  /** 지도 영역 안의 빵집만. 구·내 위치 조건이 없을 때만 쓴다. */
+  bounds?: MapBounds | null
   sort: BakerySort
   size?: number
 }

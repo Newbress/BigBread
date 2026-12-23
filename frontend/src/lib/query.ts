@@ -9,13 +9,19 @@ export const PAGE_SIZE = 50
  */
 export function buildBakeryQuery(params: SearchParams, page = 0): string {
   const query = new URLSearchParams()
-  const { district, location, radius, sort, size = PAGE_SIZE } = params
+  const { district, location, radius, bounds, sort, size = PAGE_SIZE } = params
 
   if (district) query.set('district', district)
   if (location) {
     query.set('lat', String(location.lat))
     query.set('lng', String(location.lng))
     if (radius) query.set('radius', String(radius))
+  }
+  if (bounds) {
+    query.set('swLat', String(bounds.swLat))
+    query.set('swLng', String(bounds.swLng))
+    query.set('neLat', String(bounds.neLat))
+    query.set('neLng', String(bounds.neLng))
   }
   query.set('sort', sort === 'DISTANCE' && !location ? 'POPULARITY' : sort)
   query.set('size', String(size))

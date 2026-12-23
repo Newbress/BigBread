@@ -16,6 +16,19 @@ describe('buildBakeryQuery', () => {
     expect(query.get('size')).toBe(String(PAGE_SIZE))
   })
 
+  it('지도 영역을 네 값으로 보낸다', () => {
+    const query = parse({ ...base, bounds: { swLat: 36.3, swLng: 127.3, neLat: 36.4, neLng: 127.5 } })
+    expect(query.get('swLat')).toBe('36.3')
+    expect(query.get('swLng')).toBe('127.3')
+    expect(query.get('neLat')).toBe('36.4')
+    expect(query.get('neLng')).toBe('127.5')
+  })
+
+  it('지도 영역이 없으면 영역 값을 보내지 않는다', () => {
+    const query = parse({ ...base, bounds: null })
+    expect(query.has('swLat')).toBe(false)
+  })
+
   it('쪽 번호는 첫 쪽(0)에는 붙이지 않고, 이어 불러올 때만 붙인다', () => {
     expect(new URLSearchParams(buildBakeryQuery(base, 0)).has('page')).toBe(false)
     expect(new URLSearchParams(buildBakeryQuery(base, 2)).get('page')).toBe('2')

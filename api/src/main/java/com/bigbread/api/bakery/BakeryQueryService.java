@@ -62,6 +62,15 @@ public class BakeryQueryService {
             }
         }
 
+        if (c.hasBounds()) {
+            // 지도 영역 안의 빵집. location의 GIST 인덱스를 쓰는 && (겹침) 연산자다.
+            from.append(" AND b.location && ST_MakeEnvelope(:swLng, :swLat, :neLng, :neLat, 4326)");
+            params.put("swLat", c.swLat());
+            params.put("swLng", c.swLng());
+            params.put("neLat", c.neLat());
+            params.put("neLng", c.neLng());
+        }
+
         long total = jdbc.sql("SELECT count(*)" + from)
                 .params(params)
                 .query(Long.class)
