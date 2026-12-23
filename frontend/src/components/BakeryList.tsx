@@ -18,6 +18,12 @@ type Props = {
   onToggleFavorite: (bakery: BakerySummary) => void
   /** 찾는 빵집이 없을 때 제보 창을 연다 */
   onReportNew: () => void
+  /** 첫 쪽 뒤에 불러올 빵집이 더 있는가 */
+  hasMore: boolean
+  loadingMore: boolean
+  /** "더 보기"가 실패했을 때의 메시지 */
+  moreError: string | null
+  onLoadMore: () => void
 }
 
 type ItemProps = {
@@ -122,12 +128,16 @@ export default function BakeryList({
   favoriteIds,
   onToggleFavorite,
   onReportNew,
+  hasMore,
+  loadingMore,
+  moreError,
+  onLoadMore,
 }: Props) {
   return (
     <section aria-label="빵집 목록" aria-busy={loading}>
       <p className="summary" aria-live="polite">
         {loading ? '불러오는 중…' : `${total}곳`}
-        {!loading && total > items.length && ` (상위 ${items.length}곳만 표시)`}
+        {!loading && total > items.length && ` (${items.length}곳 표시 중)`}
       </p>
 
       {error && (
@@ -159,6 +169,19 @@ export default function BakeryList({
           />
         ))}
       </ol>
+
+      {!loading && hasMore && (
+        <div className="list__more">
+          {moreError && (
+            <p className="notice notice--error" role="alert">
+              {moreError}
+            </p>
+          )}
+          <button type="button" className="btn btn--block" onClick={onLoadMore} disabled={loadingMore}>
+            {loadingMore ? '불러오는 중…' : `더 보기 (${total - items.length}곳 남음)`}
+          </button>
+        </div>
+      )}
 
       <p className="list__footer">
         찾는 빵집이 없나요?{' '}

@@ -16,6 +16,11 @@ describe('buildBakeryQuery', () => {
     expect(query.get('size')).toBe(String(PAGE_SIZE))
   })
 
+  it('쪽 번호는 첫 쪽(0)에는 붙이지 않고, 이어 불러올 때만 붙인다', () => {
+    expect(new URLSearchParams(buildBakeryQuery(base, 0)).has('page')).toBe(false)
+    expect(new URLSearchParams(buildBakeryQuery(base, 2)).get('page')).toBe('2')
+  })
+
   it('구 코드를 그대로 보낸다', () => {
     expect(parse({ ...base, district: 'YUSEONG' }).get('district')).toBe('YUSEONG')
   })

@@ -928,6 +928,12 @@
   font-weight: 600;
 }
 
+.list__more {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
 .login-dialog__lead {
   margin: 0 0 4px;
   color: var(--muted);
