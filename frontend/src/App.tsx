@@ -57,7 +57,7 @@ export default function App() {
   const [listVersion, setListVersion] = useState(0)
   /** 제보 창: undefined면 닫힘, null이면 새 빵집 제보, 값이 있으면 그 빵집에 대한 제보 */
   const [reportTarget, setReportTarget] = useState<ReportBakeryTarget | undefined>(undefined)
-  const { data, loading, error } = useBakeries(params, listVersion)
+  const { data, loading, error, hasMore, loadingMore, moreError, loadMore } = useBakeries(params, listVersion)
   const items = useMemo(() => data?.items ?? [], [data])
   const route = useRoute(geo.location)
   const favorites = useFavorites(auth.user)
@@ -332,6 +332,10 @@ export default function App() {
               favoriteIds={favorites.ids}
               onToggleFavorite={toggleFavorite}
               onReportNew={() => openReport(null)}
+              hasMore={hasMore}
+              loadingMore={loadingMore}
+              moreError={moreError}
+              onLoadMore={loadMore}
             />
           )}
         </aside>
