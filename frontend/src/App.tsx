@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { fetchBakery } from './api/client.ts'
-import type { BakerySort, BakerySummary, RouteResponse, SearchParams } from './api/types.ts'
+import type { BakerySort, BakerySummary, MapBounds, RouteResponse, SearchParams } from './api/types.ts'
 import AuthMenu from './components/AuthMenu.tsx'
 import BakeryDetailPanel from './components/BakeryDetailPanel.tsx'
 import BakeryList from './components/BakeryList.tsx'
@@ -19,6 +19,7 @@ import { useFavorites } from './hooks/useFavorites.ts'
 import { useDistricts } from './hooks/useDistricts.ts'
 import { useGeolocation } from './hooks/useGeolocation.ts'
 import { useRoute } from './hooks/useRoute.ts'
+import { sameBounds } from './lib/bounds.ts'
 import { wantsLoginOnLoad } from './lib/loginParam.ts'
 import { routeColor } from './lib/route.ts'
 
@@ -50,9 +51,22 @@ export default function App() {
   const [returnView, setReturnView] = useState<TabView>('list')
   const [loginOpen, setLoginOpen] = useState(wantsLoginOnLoad)
 
+  /**
+   * 지도에 보이는 영역. 구 필터와 내 위치가 모두 꺼져 있을 때만 목록 검색에 쓴다.
+   * 이용자가 지도를 움직여야 값이 생기고, 그 전에는 null이라 대전 전체를 인기순으로 보여 준다.
+   * 상세·즐겨찾기 같은 다른 화면에서는 갱신하지 않고 그대로 두어, 선택한 빵집이 목록에서 사라지지 않게 한다.
+   */
+  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null)
+  const boundsActive = district === null && geo.location === null && mapBounds !== null
   const params = useMemo<SearchParams>(
-    () => ({ district, location: geo.location, radius: geo.location ? radius : null, sort }),
-    [district, geo.location, radius, sort],
+    () => ({
+      district,
+      location: geo.location,
+      radius: geo.location ? radius : null,
+      bounds: district === null && geo.location === null ? mapBounds : null,
+      sort,
+    }),
+    [district, geo.location, radius, mapBounds, sort],
   )
   const [listVersion, setListVersion] = useState(0)
   /** 제보 창: undefined면 닫힘, null이면 새 빵집 제보, 값이 있으면 그 빵집에 대한 제보 */
@@ -163,6 +177,17 @@ export default function App() {
     setView('detail')
   }
 
+  const handleBoundsChange = (bounds: MapBounds) => {
+    if (view !== 'list') return
+    setMapBounds((current) => (current !== null && sameBounds(current, bounds) ? current : bounds))
+  }
+
+  const handleDistrictChange = (code: string | null) => {
+    setDistrict(code)
+    // 구를 고르거나 풀면 지도 영역 기준을 비우고, 결과에 맞춰 지도를 다시 맞춘다.
+    setMapBounds(null)
+  }
+
   const handleLocate = async () => {
     const coords = await geo.locate()
     if (coords) setSort('DISTANCE')
@@ -170,6 +195,7 @@ export default function App() {
 
   const handleClearLocation = () => {
     geo.clear()
+    setMapBounds(null)
     setSort((current) => (current === 'DISTANCE' ? 'POPULARITY' : current))
   }
 
@@ -241,7 +267,7 @@ export default function App() {
           <FilterBar
             districts={districts}
             district={district}
-            onDistrictChange={setDistrict}
+            onDistrictChange={handleDistrictChange}
             sort={sort}
             onSortChange={setSort}
             hasLocation={geo.location !== null}
@@ -324,6 +350,7 @@ export default function App() {
               loading={loading}
               error={error}
               hasLocation={geo.location !== null}
+              inMapArea={boundsActive}
               selectedId={activeId}
               onSelect={handleSelect}
               basketIds={basketIds}
@@ -350,6 +377,8 @@ export default function App() {
               onSelect={handleSelect}
               segments={segments}
               pinColors={pinColors}
+              fitToResults={!boundsActive}
+              onBoundsChange={handleBoundsChange}
               start={routeResult?.start}
             />
           ) : (

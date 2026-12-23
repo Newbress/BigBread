@@ -38,7 +38,7 @@ cd frontend && npm install && npm run dev
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/api/districts` | 대전 5개 구 목록 |
-| GET | `/api/bakeries` | 빵집 목록 (구 필터, 반경 검색, 정렬, 페이지네이션) |
+| GET | `/api/bakeries` | 빵집 목록 (구 필터, 반경 검색, 지도 영역 검색, 정렬, 페이지네이션) |
 | GET | `/api/auth/providers` | 로그인 가능한 소셜 제공자 (키가 설정된 것만) |
 | GET | `/api/auth/id-available?loginId=` | 자체 가입 아이디 중복 확인 |
 | POST | `/api/auth/signup` | 자체 가입 요청 (인증 메일 발송) |
@@ -61,12 +61,14 @@ cd frontend && npm install && npm run dev
 | `district` | 구 코드 `DONG` `JUNG` `SEO` `YUSEONG` `DAEDEOK` | 전체 |
 | `lat`, `lng` | 내 위치(함께 지정). 지정하면 응답에 `distanceMeters`가 포함됨 | - |
 | `radius` | 반경(m, 최대 20000). `lat`/`lng` 필요 | 제한 없음 |
+| `swLat`, `swLng`, `neLat`, `neLng` | 지도 영역(남서쪽·북동쪽 모서리). 네 값을 모두 보내야 하고, 남서쪽이 북동쪽보다 작거나 같아야 함 | 제한 없음 |
 | `sort` | `POPULARITY`(인기순) `DISTANCE`(가까운 순, `lat`/`lng` 필요) `NAME`(가나다순). 아래 동점 처리 참고 | `POPULARITY` |
 | `page`, `size` | 페이지(0부터), 크기(1~50) | 0, 20 |
 
 ```bash
 curl "localhost:8080/api/bakeries?district=YUSEONG"
 curl "localhost:8080/api/bakeries?lat=36.3283&lng=127.4280&radius=1500&sort=DISTANCE"
+curl "localhost:8080/api/bakeries?swLat=36.30&swLng=127.30&neLat=36.40&neLng=127.40"
 ```
 
 정렬 기준이 같을 때는 2차·3차 기준으로 순서를 고정한다 (마지막은 항상 `id`).

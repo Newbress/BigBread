@@ -218,6 +218,83 @@ class BakeryApiTest {
                 .andExpect(jsonPath("$.items[*].name", contains("거리가까움", "거리근접인기", "거리근접")));
     }
 
+    // ---- 지도 영역 검색 ----
+
+    @Test
+    void 지도_영역_안의_빵집만_돌려준다() throws Exception {
+        // 기준점에서 북쪽 1km까지: A(0m)와 B(500m)만, C(3km)는 영역 밖
+        mvc.perform(get("/api/bakeries")
+                        .param("swLat", String.valueOf(BASE_LAT - HALF_KM))
+                        .param("swLng", String.valueOf(BASE_LNG - 0.01))
+                        .param("neLat", String.valueOf(BASE_LAT + HALF_KM * 2))
+                        .param("neLng", String.valueOf(BASE_LNG + 0.01)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("테스트A", "테스트B")));
+    }
+
+    @Test
+    void 지도_영역이_넓으면_멀리_있는_빵집도_포함하고_숨김은_제외한다() throws Exception {
+        mvc.perform(get("/api/bakeries")
+                        .param("swLat", String.valueOf(BASE_LAT - 0.05))
+                        .param("swLng", String.valueOf(BASE_LNG - 0.05))
+                        .param("neLat", String.valueOf(BASE_LAT + 0.05))
+                        .param("neLng", String.valueOf(BASE_LNG + 0.05)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("테스트A", "테스트B", "테스트C")));
+    }
+
+    @Test
+    void 지도_영역과_구_필터를_함께_쓰면_둘_다_만족하는_빵집만() throws Exception {
+        // 영역 안에는 A(서구)·B(유성구)·C(서구)가 있지만 서구만 요청
+        mvc.perform(get("/api/bakeries")
+                        .param("district", "SEO")
+                        .param("swLat", String.valueOf(BASE_LAT - 0.05))
+                        .param("swLng", String.valueOf(BASE_LNG - 0.05))
+                        .param("neLat", String.valueOf(BASE_LAT + 0.05))
+                        .param("neLng", String.valueOf(BASE_LNG + 0.05)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].name", containsInAnyOrder("테스트A", "테스트C")));
+    }
+
+    @Test
+    void 영역에_빵집이_없으면_빈_목록이다() throws Exception {
+        mvc.perform(get("/api/bakeries")
+                        .param("swLat", "36.7")
+                        .param("swLng", "127.7")
+                        .param("neLat", "36.8")
+                        .param("neLng", "127.8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
+    void 지도_영역은_네_값을_모두_보내야_한다() throws Exception {
+        mvc.perform(get("/api/bakeries").param("swLat", "36.0").param("swLng", "127.0").param("neLat", "36.1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 지도_영역의_남서쪽이_북동쪽보다_크면_400() throws Exception {
+        mvc.perform(get("/api/bakeries")
+                        .param("swLat", "36.5")
+                        .param("swLng", "127.0")
+                        .param("neLat", "36.0")
+                        .param("neLng", "127.1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 지도_영역의_좌표가_한국_범위를_벗어나면_400() throws Exception {
+        mvc.perform(get("/api/bakeries")
+                        .param("swLat", "10.0")
+                        .param("swLng", "127.0")
+                        .param("neLat", "36.1")
+                        .param("neLng", "127.1"))
+                .andExpect(status().isBadRequest());
+    }
+
     private long insert(String name, int districtId, double lat, double lng, double score, String status) {
         Long id = jdbc.queryForObject("""
                 INSERT INTO bakery (name, district_id, location, popularity_score, status)

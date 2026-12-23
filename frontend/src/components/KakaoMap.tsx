@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { BakerySummary, Coords } from '../api/types.ts'
+import type { BakerySummary, Coords, MapBounds } from '../api/types.ts'
 import { DAEJEON_CENTER, DEFAULT_MAP_LEVEL } from '../config.ts'
+import { roundBounds } from '../lib/bounds.ts'
 import { loadKakaoMaps } from '../lib/kakao.ts'
 import type { RouteSegment } from '../lib/route.ts'
 
@@ -16,7 +17,19 @@ type Props = {
   pinColors?: string[]
   /** 동선 출발 위치. 있으면 '출발' 깃발을 표시한다. */
   start?: Coords | null
+  /**
+   * false면 목록이 바뀌어도 지도를 자동으로 맞추지 않는다 (지도 영역 기준 목록일 때:
+   * 지도를 맞추면 영역이 바뀌어 목록이 또 바뀌는 반복을 막기 위해). 기본 true.
+   */
+  fitToResults?: boolean
+  /** 이용자가 지도를 움직이거나 확대·축소하고 멈추면 보이는 영역을 알려 준다. */
+  onBoundsChange?: (bounds: MapBounds) => void
 }
+
+/** 지도 이동이 멈춘 뒤 영역을 알리기까지 기다리는 시간 (계속 움직이는 동안은 알리지 않는다) */
+const BOUNDS_DEBOUNCE_MS = 400
+/** 프로그램이 지도를 옮긴 뒤, 그로 인한 이동 알림을 무시하는 시간 */
+const PROGRAMMATIC_QUIET_MS = 1500
 
 type Pin = {
   overlay: kakao.maps.CustomOverlay
@@ -68,18 +81,31 @@ export default function KakaoMap({
   segments = NO_SEGMENTS,
   pinColors,
   start = null,
+  fitToResults = true,
+  onBoundsChange,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<kakao.maps.Map | null>(null)
   const pinsRef = useRef(new Map<number, Pin>())
   const viewPointsRef = useRef<kakao.maps.LatLng[]>([])
   const onSelectRef = useRef(onSelect)
+  const onBoundsChangeRef = useRef(onBoundsChange)
+  const fitToResultsRef = useRef(fitToResults)
+  /** 이 시각 전의 지도 이동은 프로그램이 한 것이라 영역 알림에서 뺀다. */
+  const quietUntilRef = useRef(0)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     onSelectRef.current = onSelect
-  }, [onSelect])
+    onBoundsChangeRef.current = onBoundsChange
+    fitToResultsRef.current = fitToResults
+  }, [onSelect, onBoundsChange, fitToResults])
+
+  /** 프로그램이 지도를 옮기기 직전에 부른다. 그 이동으로 생기는 알림은 이용자의 이동이 아니다. */
+  const markProgrammatic = () => {
+    quietUntilRef.current = Date.now() + PROGRAMMATIC_QUIET_MS
+  }
 
   // SDK를 불러온 뒤 지도를 한 번 만든다.
   useEffect(() => {
@@ -87,6 +113,7 @@ export default function KakaoMap({
     loadKakaoMaps(appKey)
       .then(() => {
         if (cancelled || !containerRef.current) return
+        quietUntilRef.current = Date.now() + PROGRAMMATIC_QUIET_MS
         mapRef.current = new kakao.maps.Map(containerRef.current, {
           center: new kakao.maps.LatLng(DAEJEON_CENTER.lat, DAEJEON_CENTER.lng),
           level: DEFAULT_MAP_LEVEL,
@@ -112,6 +139,31 @@ export default function KakaoMap({
     return () => observer.disconnect()
   }, [ready])
 
+  // 이용자가 지도를 옮기거나 확대·축소하고 멈추면 보이는 영역을 알린다.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const emit = () => {
+      if (Date.now() < quietUntilRef.current) return
+      const bounds = map.getBounds()
+      const sw = bounds.getSouthWest()
+      const ne = bounds.getNorthEast()
+      onBoundsChangeRef.current?.(
+        roundBounds({ swLat: sw.getLat(), swLng: sw.getLng(), neLat: ne.getLat(), neLng: ne.getLng() }),
+      )
+    }
+    const handleIdle = () => {
+      clearTimeout(timer)
+      timer = setTimeout(emit, BOUNDS_DEBOUNCE_MS)
+    }
+    kakao.maps.event.addListener(map, 'idle', handleIdle)
+    return () => {
+      clearTimeout(timer)
+      kakao.maps.event.removeListener(map, 'idle', handleIdle)
+    }
+  }, [ready])
+
   // 빵집 마커. 목록이나 내 위치가 바뀌면 다시 만들고 화면을 맞춘다.
   useEffect(() => {
     const map = mapRef.current
@@ -130,7 +182,10 @@ export default function KakaoMap({
     if (start) points.push(new kakao.maps.LatLng(start.lat, start.lng))
     segments.forEach((segment) => segment.path.forEach((p) => points.push(new kakao.maps.LatLng(p.lat, p.lng))))
     viewPointsRef.current = points
-    fitTo(map, points)
+    if (fitToResultsRef.current) {
+      markProgrammatic()
+      fitTo(map, points)
+    }
 
     return () => {
       pins.forEach((pin) => pin.overlay.setMap(null))
@@ -190,7 +245,10 @@ export default function KakaoMap({
   useEffect(() => {
     if (!ready || selectedId == null) return
     const pin = pinsRef.current.get(selectedId)
-    if (pin) mapRef.current?.panTo(pin.position)
+    if (pin) {
+      markProgrammatic()
+      mapRef.current?.panTo(pin.position)
+    }
   }, [ready, selectedId])
 
   // 내 위치 표시
@@ -214,11 +272,21 @@ export default function KakaoMap({
   }, [ready, userLocation])
 
   const showAll = () => {
-    if (mapRef.current) fitTo(mapRef.current, viewPointsRef.current)
+    const map = mapRef.current
+    if (!map) return
+    if (fitToResultsRef.current) {
+      markProgrammatic()
+      fitTo(map, viewPointsRef.current)
+    } else {
+      // 지도 영역 기준일 때의 "전체 보기"는 처음의 대전 전체 화면으로 돌아간다. (이동 알림은 받아서 목록도 맞춘다.)
+      map.setCenter(new kakao.maps.LatLng(DAEJEON_CENTER.lat, DAEJEON_CENTER.lng))
+      map.setLevel(DEFAULT_MAP_LEVEL)
+    }
   }
   const goToMe = () => {
     if (!mapRef.current || !userLocation) return
     const me = new kakao.maps.LatLng(userLocation.lat, userLocation.lng)
+    markProgrammatic()
     mapRef.current.setLevel(4)
     mapRef.current.panTo(me)
   }

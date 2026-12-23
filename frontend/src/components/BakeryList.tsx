@@ -9,6 +9,8 @@ type Props = {
   loading: boolean
   error: string | null
   hasLocation: boolean
+  /** 지도에 보이는 영역 안의 빵집을 보여 주고 있는가 */
+  inMapArea?: boolean
   selectedId: number | null
   onSelect: (id: number) => void
   basketIds: ReadonlySet<number>
@@ -120,6 +122,7 @@ export default function BakeryList({
   loading,
   error,
   hasLocation,
+  inMapArea = false,
   selectedId,
   onSelect,
   basketIds,
@@ -136,7 +139,7 @@ export default function BakeryList({
   return (
     <section aria-label="빵집 목록" aria-busy={loading}>
       <p className="summary" aria-live="polite">
-        {loading ? '불러오는 중…' : `${total}곳`}
+        {loading ? '불러오는 중…' : `${inMapArea ? '지도 영역 ' : ''}${total}곳`}
         {!loading && total > items.length && ` (${items.length}곳 표시 중)`}
       </p>
 
@@ -148,7 +151,7 @@ export default function BakeryList({
 
       {!loading && !error && items.length === 0 && (
         <p className="notice">
-          조건에 맞는 빵집이 없어요.
+          {inMapArea ? '이 지역에는 빵집이 없어요. 지도를 움직이거나 줄여 보세요.' : '조건에 맞는 빵집이 없어요.'}
           {hasLocation && ' 반경을 넓히거나 내 위치를 꺼 보세요.'}
         </p>
       )}
