@@ -99,6 +99,28 @@ docker compose -f docker-compose.prod.yml start api web
 | 디스크·메모리 | `df -h`, `free -m` (디스크가 차면 DB가 멈춘다) |
 | 사진 변환 | 데스크톱에서 `.heic` 업로드 시험 (아이폰 사진은 브라우저가 변환한다) |
 
+## DB를 화면으로 보기 (SSH 터널)
+
+운영 DB는 인터넷에 열지 않는다. 내 PC의 VS Code 같은 DB 화면에서 보려면 **SSH로 안전한 통로(터널)**를 만들어 접속한다.
+
+- 서버의 DB 포트(5432)는 `127.0.0.1`에만 열려 있다. 서버 안에서만 닿고, Lightsail 방화벽을 열어도 밖에서는 접속되지 않는다.
+- 터널을 열어 둔 동안만 내 PC의 `localhost:5434`가 서버의 DB로 이어진다. 창을 닫으면 끊긴다.
+
+1. 내 PC에서 터널 열기 (PowerShell, 창을 열어 둔다):
+   ```powershell
+   ssh -i "C:\경로\LightsailDefaultKey-ap-northeast-2.pem" -N -L 5434:127.0.0.1:5432 ubuntu@서버IP
+   ```
+   - `-N`은 명령 없이 통로만 연다 (아무 글자도 안 나오는 게 정상이다).
+   - `.pem` 키 파일은 서버 열쇠다. 공유하지 말고, Windows에서 권한 오류가 나면 아래 "키 파일 권한"을 본다.
+2. VS Code의 DB 확장에서 새 연결: 호스트 `127.0.0.1`, 포트 `5434`, 사용자 `bigbread`, DB `bigbread`, 비밀번호는 서버 `.env`의 `DB_PASSWORD`.
+3. 보기만 하는 것을 권한다. 이용자·후기를 직접 고치면 앱이 모르는 상태가 생길 수 있다.
+
+서버에서 `DB_TUNNEL_PORT`를 따로 정하지 않으면 서버 쪽 포트는 5432다. 이미 5432를 쓰는 다른 프로그램이 있으면 `.env`에 `DB_TUNNEL_PORT=15432`처럼 바꾸고 터널의 `5432`도 같은 값으로 바꾼다.
+
+**키 파일 권한 (Windows)**: `Permissions for ... are too open` 오류가 나면 키 파일을 우클릭 → 속성 → 보안 → 고급에서 상속을 끄고, 내 계정만 읽기 권한으로 남긴다. 또는 PowerShell에서 `icacls "키경로" /inheritance:r` 후 `icacls "키경로" /grant:r "$($env:USERNAME):R"`.
+
+**SSH 접속이 안 될 때**: Lightsail 방화벽의 22번 규칙이 내 IP로 제한되어 있으면, 집·카페 등 IP가 바뀐 곳에서는 막힌다. 방화벽 규칙의 허용 IP를 지금 IP로 고친다.
+
 ## 가입 방식 (`AUTH_SIGNUP_MODE`)
 
 | 값 | 동작 | 필요한 것 |

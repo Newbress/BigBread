@@ -17,8 +17,12 @@ services:
       POSTGRES_DB: ${DB_NAME:-bigbread}
       POSTGRES_USER: ${DB_USERNAME:-bigbread}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 .env 에 정해 주세요}
-    # 작은 서버(메모리 2GB)에 맞춘 값. 포트는 밖으로 열지 않는다 (같은 Compose 네트워크의 api 만 접속).
+    # 작은 서버(메모리 2GB)에 맞춘 값. 같은 Compose 네트워크의 api 는 이름(db)으로 접속한다.
+    # 아래 포트는 서버 자신(127.0.0.1)에서만 받는다 — 인터넷(방화벽을 열어도)에서는 닿지 않는다.
+    # 내 PC에서 DB를 볼 때는 SSH 터널로 이 포트에 접속한다 (deploy/README.md 의 "DB를 화면으로 보기").
     command: ["postgres", "-c", "max_connections=60", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=768MB"]
+    ports:
+      - "127.0.0.1:${DB_TUNNEL_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
