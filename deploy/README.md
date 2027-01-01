@@ -73,6 +73,25 @@ docker compose -f docker-compose.prod.yml --env-file .env up -d --build   # 바�
 
 DB 구조가 바뀌는 업데이트는 API가 시작할 때 자동으로 적용된다. 되돌릴 일을 대비해 **업데이트 전에 백업**을 한 번 돌려 두면 좋다.
 
+### 자동 배포 (GitHub Actions)
+
+`main` 에 머지되면 `.github/workflows/deploy.yml` 이 서버에 SSH 로 접속해 위 업데이트를 대신 한다 (백업 → `up -d --build` → api healthy 확인). 수동 실행은 Actions 탭의 Deploy → Run workflow.
+
+저장소 Settings → Secrets and variables → Actions 에 넣을 값:
+
+| 이름 | 값 |
+|---|---|
+| `DEPLOY_HOST` | 서버 IP 또는 도메인 |
+| `DEPLOY_USER` | 서버 사용자 (예: `deploy`, docker 그룹 소속) |
+| `DEPLOY_SSH_KEY` | 배포 전용 개인키 전체 (`ssh-keygen -t ed25519 -f deploy_key -N ""` 로 새로 만들고, 공개키는 서버 `~/.ssh/authorized_keys` 에 추가) |
+| `DEPLOY_KNOWN_HOSTS` | 서버 지문: 내 PC에서 `ssh-keyscan -t ed25519 서버IP` 결과 |
+| `DEPLOY_PATH` | (선택) 서버의 저장소 경로. 기본 `BigBread` (사용자 홈 기준) |
+| `DEPLOY_PORT` | (선택) SSH 포트. 기본 22 |
+
+- Settings → Environments 에 `production` 을 만들고 승인자를 지정하면 배포 전에 사람이 한 번 승인하게 할 수 있다.
+- 방화벽의 22번이 내 IP만 허용이라면 GitHub Actions 는 접속할 수 없다. 22번을 열어 두고 키로만 접속하게 하거나(1절 설정), 자체 러너를 쓴다.
+- `.env` 는 서버에만 있고 배포가 건드리지 않는다.
+
 ## 5. 백업과 복구
 
 ```bash
@@ -161,6 +180,5 @@ SMTP 를 쓰는 서비스면 어디든 된다. 무료 한도로 시작하기 쉬
 
 ## 7. 아직 안 된 것 (다음 작업)
 
-- GitHub Actions 자동 배포: 지금은 서버에서 `git pull` 후 위 명령으로 올린다.
 - 이용약관·개인정보 처리방침 페이지.
 - Content-Security-Policy 같은 추가 보안 헤더 (카카오 지도 SDK 도메인을 확인한 뒤 적용).
