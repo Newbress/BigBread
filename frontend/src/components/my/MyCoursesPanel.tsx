@@ -43,7 +43,7 @@ export default function MyCoursesPanel() {
               <Link className="btn btn--small" to="/?tab=courses">
                 지도에서 불러오기
               </Link>
-              <ConfirmButton label="삭제" confirmLabel="정말 삭제" onConfirm={() => void remove(course.id)} />
+              <ConfirmButton label="삭제" confirmLabel="삭제하기" onConfirm={() => void remove(course.id)} />
             </div>
           </li>
         ))}

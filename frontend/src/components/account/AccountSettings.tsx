@@ -128,7 +128,7 @@ function WithdrawSection({ info, onDone }: { info: AccountInfo; onDone: () => vo
           {error}
         </p>
       )}
-      <ConfirmButton label="탈퇴하기" confirmLabel="정말 탈퇴" disabled={!ready || busy} onConfirm={() => void run()} />
+      <ConfirmButton label="탈퇴하기" confirmLabel="탈퇴하기" disabled={!ready || busy} onConfirm={() => void run()} />
     </section>
   )
 }
