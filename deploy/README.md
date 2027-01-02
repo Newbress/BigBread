@@ -163,4 +163,13 @@ SMTP 를 쓰는 서비스면 어디든 된다. 무료 한도로 시작하기 쉬
 
 - GitHub Actions 자동 배포: 지금은 서버에서 `git pull` 후 위 명령으로 올린다.
 - 이용약관·개인정보 처리방침 페이지.
-- Content-Security-Policy 같은 추가 보안 헤더 (카카오 지도 SDK 도메인을 확인한 뒤 적용).
+- CSP 강제 전환: 아래 "CSP 적용"의 확인을 마친 뒤 `Caddyfile`의 `Content-Security-Policy-Report-Only` 를 `Content-Security-Policy` 로 바꾼다.
+
+## CSP 적용 (Report-Only → 강제)
+
+`Caddyfile`에 `Content-Security-Policy-Report-Only` 가 들어 있다. 막지는 않고, 위반을 브라우저 개발자 도구 콘솔에 `[Report Only] Refused to ...` 로만 보여 준다.
+
+1. 배포 후 운영 주소에서 F12 → Console 을 열어 둔다.
+2. 지도 보기·이동·확대, 마커 클릭, 로그인(카카오·네이버·구글), 사진 올리기·보기, 동선 만들기를 한 바퀴 해 본다.
+3. `[Report Only]` 줄이 없으면 헤더 이름을 `Content-Security-Policy` 로 바꿔 강제한다. 있으면 그 줄이 말하는 도메인을 해당 항목(`script-src`, `img-src`, `connect-src`)에 추가한다.
+4. 강제한 뒤에도 같은 순서로 한 번 더 확인하고, 지도가 깨지면 헤더 이름을 되돌린다.
