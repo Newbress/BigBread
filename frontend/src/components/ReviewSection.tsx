@@ -344,7 +344,7 @@ export default function ReviewSection({ bakeryId, user, onLogin, onChanged }: Pr
             </button>
             {confirmingDelete && (
               <button type="button" className="btn btn--small btn--danger" disabled={saving} onClick={remove}>
-                정말 삭제
+                삭제하기
               </button>
             )}
           </div>
@@ -414,7 +414,7 @@ export default function ReviewSection({ bakeryId, user, onLogin, onChanged }: Pr
                 {confirmingDelete ? (
                   <>
                     <button type="button" className="btn btn--small btn--danger" disabled={saving} onClick={remove}>
-                      정말 삭제
+                      삭제하기
                     </button>
                     <button type="button" className="btn btn--small" onClick={() => setConfirmingDelete(false)}>
                       취소

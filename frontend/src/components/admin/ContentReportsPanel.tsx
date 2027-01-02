@@ -106,7 +106,7 @@ function GroupCard({ group, handled, onDone }: { group: AdminContentGroup; handl
         {target.exists && (
           <ConfirmButton
             label="삭제"
-            confirmLabel="정말 삭제"
+            confirmLabel="삭제하기"
             disabled={busy}
             onConfirm={() => void act('DELETE')}
           />

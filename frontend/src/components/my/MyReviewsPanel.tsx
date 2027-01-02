@@ -60,7 +60,7 @@ export default function MyReviewsPanel() {
               <Link className="btn btn--small" to={`/?bakery=${review.bakery.id}`}>
                 빵집 보기·수정
               </Link>
-              <ConfirmButton label="삭제" confirmLabel="정말 삭제" onConfirm={() => void remove(review.bakery.id)} />
+              <ConfirmButton label="삭제" confirmLabel="삭제하기" onConfirm={() => void remove(review.bakery.id)} />
             </div>
           </li>
         ))}
